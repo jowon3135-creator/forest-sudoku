@@ -1,6 +1,10 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174f45"><title>숲속 스도쿠</title><link rel="stylesheet" href="style.css"></head>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#174f45"><title>숲속 스도쿠</title><link rel="stylesheet" href="style.css?v=hearts1"></head>
 <body><header><div class="brand"><i>✿</i>숲속 스도쿠</div></header>
 <main><section id="menu"><div class="sectionhead"><small>퍼즐 고르기</small><h1>어떤 크기로 풀어 볼까?</h1><p>처음이라면 3 × 3부터 시작해 봐요.</p></div><div id="sizes"></div><p id="mode" class="note" role="status"></p></section>
-<section id="game" hidden><button id="back" class="quiet">크기 선택으로</button><div class="play"><div><small>숲속 숫자 퍼즐</small><h1 id="gameTitle"></h1><div id="board" role="group" aria-label="스도쿠 퍼즐"></div></div><aside><h2>이렇게 풀어요</h2><p id="rule"></p><p>빈칸을 누르고 넣을 숫자를 골라요.</p><div id="pad"></div><button class="quiet wide" id="erase">선택한 칸 지우기</button><div id="feedback" role="status"></div></aside></div></section></main>
-<dialog id="win"><div class="winner"><div class="bunny" aria-hidden="true"><b></b><i></i><em>ᴥ</em></div></div><h2>성공!</h2><p id="winText"></p><button id="retry" hidden class="primary">기록 저장 다시 시도</button><button class="quiet" id="winBack">크기 선택으로</button></dialog>
-<script src="engine.js"></script><script src="records.js"></script><script src="game.js?v=device1"></script></body></html>
+<section id="game" hidden><div class="tools"><button id="back" class="quiet">크기 선택으로</button><div id="lives" role="status"></div></div><div class="play"><div><small>숲속 숫자 퍼즐</small><h1 id="gameTitle"></h1><div id="board" role="group" aria-label="스도쿠 퍼즐"></div></div><aside><h2>이렇게 풀어요</h2><p id="rule"></p><p>빈칸을 누르고 넣을 숫자를 골라요.</p><div id="pad"></div><button class="quiet wide" id="erase">선택한 칸 지우기</button><div id="feedback" role="status"></div></aside></div></section></main>
+<dialog id="win" aria-labelledby="message">
+<div id="stage"></div><h2 id="message"></h2><p id="winText"></p>
+<button id="again" class="primary" hidden>같은 크기로 다시 도전</button>
+<button id="retry" hidden class="primary">기록 저장 다시 시도</button>
+<button class="quiet" id="winBack">크기 선택으로</button></dialog>
+<script src="engine.js"></script><script src="records.js"></script><script src="friend.js?v=hearts1"></script><script src="game.js?v=hearts1"></script></body></html>
