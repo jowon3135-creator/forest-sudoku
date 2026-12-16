@@ -32,8 +32,19 @@ function menu(){
   $('sizes').replaceChildren();
   for(let n=3;n<=10;n++){
     const b=document.createElement('button');b.className='size';
-    b.style.setProperty('--tone',['#d9eaa6','#f6c89c','#bcdacf','#e4d2ec'][(n-3)%4]);
-    b.innerHTML='<i class="stamp" aria-hidden="true"></i><strong>'+n+' × '+n+'</strong><span>완료 …개</span>';
+
+    const [tone,pale,edge]=[
+      ['#ff98a1','#ffe9ed','#f9b6ba'],['#79c5f1','#e1f4ff','#a6d7f2'],
+      ['#ffce54','#fff3ca','#f9d885'],['#75d4b8','#dcf8ed','#9bdfc7'],
+      ['#baa0ef','#f0e9ff','#d3c1f3'],['#ffac74','#ffebdc','#ffc7a0'],
+      ['#84d4df','#dff6fb','#a1dee6'],['#f796b9','#ffe6f1','#f5b0ce']][n-3];
+    b.style.cssText='--pale:'+pale+';--edge:'+edge;
+    let art='<svg viewBox="-2 -2 104 104" aria-hidden="true"><rect width="100" height="100" rx="12" fill="'+pale+'"/>';
+    const step=100/n;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if((i*7+j*11+i*j+n)%13<5)
+      art+='<rect x="'+(i*step+1.6)+'" y="'+(j*step+1.6)+'" width="'+(step-3.2)+'" height="'+(step-3.2)+'" rx="'+Math.min(6,step*.2)+'" fill="'+tone+'"/>';
+    for(let i=1;i<n;i++)art+='<path d="M0 '+i*step+'h100 M'+i*step+' 0v100" stroke="#714636" opacity=".68" stroke-width="'+(n>6?1.3:2)+'"/>';
+    b.innerHTML=art+'<rect width="100" height="100" rx="12" fill="none" stroke="#68432e" stroke-width="3.6"/></svg><strong>'+n+' × '+n+'</strong><span>완료 …개</span>';
     b.onclick=()=>start(n);$('sizes').append(b);
   }
   refreshCounts();
