@@ -41,3 +41,8 @@
 #win::backdrop{background:#12342f88;backdrop-filter:blur(3px)}
 @media(max-height:520px){#stage svg{width:min(32svh,180px)}#win{padding:6px 12px}#win p{margin:2px 0}#win button{margin:0}}
 @media(max-width:425px){#lives{gap:4px;font-size:13px}#lives span{letter-spacing:0;font-size:16px}#back{font-size:14px;padding:6px 9px}}
+#stage canvas{display:block;margin:auto;height:min(53svh,374px);max-width:100%;object-fit:contain;border-radius:18px}
+#stage:has(canvas)+#message{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+#win:has(canvas){background:#fff}
+#win:has(#stage[data-actor=chiikawa] canvas){background:#fcf9f0}
+@media(max-height:520px){#stage canvas{height:44svh}}

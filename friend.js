@@ -1,5 +1,5 @@
 // Vector rig adapted from the supplied chiikawa success/rethink sway poses.
-function friend(stage, kind, duration) {
+function vectorFriend(stage, kind, duration) {
   const happy=kind==='success', sad=kind==='rethink', still=kind==='ready';
   const sides=draw=>[1,-1].map(s=>'<g transform="translate('+(s===1?0:480)+' 0) scale('+s+' 1)">'+draw(s)+'</g>').join('');
   const star='M0 -23 Q4 -3 18 0 Q4 4 0 23 Q-4 4 -18 0 Q-4 -3 0 -23Z';
@@ -80,4 +80,67 @@ function friend(stage, kind, duration) {
   }
   draw(begin);
   return ()=>cancelAnimationFrame(frame);
+}
+
+// One independent draw per result. The retry prompt isn't a new result.
+const cast = [
+  ['chiikawa','치이카와'], ['hachiware','하치와레'], ['usagi','우사기'],
+  ['momonga','모몽가'], ['kurimanju','쿠리만쥬']
+];
+const clipPath=(id,kind)=>'animations/'+id+'-'+kind+'.webp';
+// Warm the HTTP cache without holding ten decoded sprite sheets in memory.
+window.addEventListener('load',async()=>{
+  for(const kind of ['rethink','success']){
+    for(const [id] of cast){
+      try{
+        const response=await fetch(clipPath(id,kind),{cache:'force-cache',priority:'low'});
+        await response.blob();
+      }catch{/* The dialog also loads its own clip on demand. */}
+    }
+  }
+});
+function friend(stage,kind,duration){
+  if(kind==='ready')return vectorFriend(stage,kind,duration);
+  const [id,name]=cast[Math.floor(Math.random()*cast.length)];
+  const big=id==='chiikawa', width=big?480:384, height=big?566:434;
+  const count=big?30:kind==='success'?18:17;
+  const sheet=new Image();
+  const canvas=document.createElement('canvas');
+  canvas.width=width;
+  canvas.height=height;
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',name);
+  const ctx=canvas.getContext('2d');
+  stage.replaceChildren();
+  stage.dataset.actor=id;
+  stage.dataset.event=kind;
+  let stopped=false, frame, previous=-1, fallback;
+  const started=performance.now();
+  sheet.onload=()=>{
+    if(stopped)return;
+    stage.replaceChildren(canvas);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw=now=>{
+      if(stopped)return;
+      const progress=Math.min(1,(now-started)/duration);
+      const idx=reduced?Math.floor(count*.6):Math.min(count-1,Math.floor(progress*count/.81));
+      if(idx!==previous){
+        ctx.drawImage(sheet,(idx%6)*width,Math.floor(idx/6)*height,width,height,0,0,width,height);
+        previous=idx;
+      }
+      if(!reduced && idx<count-1)frame=requestAnimationFrame(draw);
+    };
+    draw(performance.now());
+  };
+  sheet.onerror=()=>{if(!stopped)fallback=vectorFriend(stage,kind,duration);};
+  sheet.src=clipPath(id,kind);
+  return ()=>{
+    stopped=true;
+    sheet.onload=sheet.onerror=null;
+    cancelAnimationFrame(frame);
+    fallback?.();
+    stage.replaceChildren();
+    delete stage.dataset.actor;
+    delete stage.dataset.event;
+  };
 }
