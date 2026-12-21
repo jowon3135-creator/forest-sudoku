@@ -107,6 +107,7 @@ function notebook(s,b,n,i){
  $('notes').innerHTML='<div class="rings">'+'<i></i>'.repeat(8)+'</div><h2>'+svg('note')+(k===2?'친구의 예시 글':'나의 글쓰기 수첩')+'</h2>'+content+'<div class="buddy">'+sticker(pic)+'<div>'+message+'</div></div>';
 }
 function render(scroll=false){
+ $('redo').hidden=false;
  const i=state.step, k=level(i), s=stories[state.story], b=stories[(state.story+1)%stories.length];
  const done=state.solved>i;
  const progress=i-[0,3,6,10][k]+1;
@@ -118,7 +119,7 @@ function render(scroll=false){
  $('activity').innerHTML='<section class="paper"><div class="meta"><div><strong>'+q.tag+'</strong><span>'+progress+' / '+count+'</span></div><button id="change" aria-label="소재 바꾸기, 현재 '+s.name+'">'+s.name+svg('down')+'</button></div>'+
  '<h2 tabindex="-1" id="question">'+q.title+'</h2><p class="guide">'+q.guide+'</p>'+
  '<div class="options" role="group" aria-labelledby="question">'+q.order.map((a,j)=>'<button class="option" data-a="'+a+'"><b>'+(j+1)+'</b><span>'+q.options[a]+'</span></button>').join('')+'</div>'+
- '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev" '+(i===0?'disabled':'')+'>'+svg('back')+'이전</button><button class="btn primary" id="next">'+(i===9?'내 글 완성하기':'다음으로')+svg('arrow')+'</button></div></section><aside id="notes" aria-live="polite"></aside>';
+ '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev">'+svg('back')+(i===0?'이야기 고르기':'이전')+'</button><button class="btn primary" id="next">'+(i===9?'내 글 완성하기':'다음으로')+svg('arrow')+'</button></div></section><aside id="notes" aria-live="polite"></aside>';
  if(k===2){
   $('change').hidden=true;
   $('change').style.display='none';
@@ -148,7 +149,7 @@ function render(scroll=false){
  if(done)choose(options.find(o=>o.dataset.a==='0'));
  else notebook(s,b,i,i);
  $('change').onclick=picker;
- $('prev').onclick=()=>go(i-1);
+ $('prev').onclick=i===0?picker:()=>go(i-1);
  $('next').onclick=()=>{
   if(state.solved<=i){if(!$('feedback').textContent)feedback(false,'알맞은 문장이나 말을 먼저 골라 주세요.');return}
   go(i+1);
@@ -185,19 +186,44 @@ function dialog(title,html){
  if(!$('modal').open)$('modal').showModal();
 }
 function reset(j){
- function clear(){state={story:j,step:0,solved:0,title:null,body:null};$('print').replaceChildren();$('modal').close();go(0)}
+ function clear(){
+  state={story:j??0,step:0,solved:0,title:null,body:null};
+  $('modal').close();
+  if(j===null){save();picker()}
+  else go(0);
+ }
  if(!state.solved)return clear();
  dialog('처음부터 다시 쓸까요?', '<p>지금까지 고른 문장과 직접 쓴 글이 지워져요. 필요한 글은 먼저 인쇄해 두세요.</p><div class="actions"><button id="cancel" class="btn">취소</button><button id="ok" class="btn primary">다시 쓰기</button></div>');
  $('ok').onclick=clear;$('cancel').onclick=()=>$('modal').close();
 }
+const storyIcons=[
+ '<path fill="#ffaaa8" d="M7 21q0-5 5-5h7q3 9 11 4l12 10 10 3q7 2 7 11H7z"/><path fill="#fffefa" d="M7 41h52v6q0 3-4 3H10q-3 0-3-3zM42 30q-6 2-7 11h24q0-8-9-9Z"/><path d="m31 24-5 5m10-1-5 5M6 9l4 2m9-6v4"/>',
+ '<circle cx="32" cy="32" r="24" fill="#fff"/><path d="m32 20 11 8-4 13H25l-4-13zM23 10l9 6 9-6q-9-4-18 0M8 29l7-6-1 13-4 3m46-10-7-6 1 13 4 3M19 52l3-5 10 6-1 3m14-4-3-5-10 6 1 3" fill="#659bb5"/><path d="M32 16v4m11 8 6-5m-28 5-6-5m10 18-3 6m17-6 3 6"/>',
+ '<path d="M4 17q15-3 28 5 14-8 28-5v36q-14-3-28 4-12-7-28-4z" fill="#89ceb3"/><path d="M8 11q14-1 24 6 10-7 24-6v36q-13-1-24 6-11-7-24-6z" fill="#fffef5"/><path d="M32 17v36M14 21l11 3m-11 5 11 3m14-8 11-3M39 32l11-3"/><path fill="#ff9fb2" d="M42 13v10l4-3 4 2V11Z"/>',
+ '<rect x="3" y="10" width="58" height="44" rx="9" fill="#ffdb78"/><rect x="9" y="16" width="12" height="9" rx="3" fill="#ff9c7e"/><rect x="26" y="16" width="12" height="9" rx="3" fill="#a8d781"/><rect x="43" y="16" width="12" height="9" rx="3" fill="#ffbc78"/><path d="M11 35q-2-5 6-5 6-5 10 1 5-1 5 8t-10 9q-17 0-11-13Z" fill="#fff"/><ellipse cx="46" cy="39" rx="10" ry="9" fill="#ffbe84"/><path d="M43 36l2 1m4 4h1M17 39l1-1m6 5h1"/>'
+];
 function picker(){
- dialog('어떤 이야기를 써 볼까요?', '<div class="picker">'+stories.map((s,j)=>'<button class="option '+(j===state.story?'here':'')+'"><b>'+(j+1)+'</b>'+s.name+(j===state.story?' · 지금 소재':'')+'</button>').join('')+'</div>');
- document.querySelectorAll('.picker button').forEach((el,j)=>el.onclick=()=>j===state.story?$('modal').close():reset(j));
+ document.body.dataset.stage='start';
+ $('road').replaceChildren();
+ $('print').replaceChildren();
+ $('redo').hidden=!state.solved;
+ const choices=stories.map((s,j)=>{
+  const resume=state.solved>0&&j===state.story;
+  return '<button class="story"><svg viewBox="0 0 64 64" aria-hidden="true">'+storyIcons[j]+'</svg><span>'+s.name+
+   (resume?'<small>'+(state.step===10?'완성한 글 보기':'이어서 쓰기')+'</small>':'')+'</span>'+svg('arrow')+'</button>';
+ }).join('');
+ $('activity').innerHTML='<section class="paper start"><h2 id="choose" tabindex="-1">'+svg('star')+'어떤 이야기를 써 볼까요?'+svg('star')+'</h2><p class="guide">쓰고 싶은 이야기를 하나 골라요.</p><div class="picker" role="group" aria-labelledby="choose">'+choices+'</div></section>';
+ document.querySelectorAll('.picker button').forEach((el,j)=>el.onclick=()=>{
+  if(state.solved&&state.story===j)go(state.step);
+  else reset(j);
+ });
+ $('choose').focus({preventScroll:true});
+ window.scrollTo(0,0);
 }
-$('redo').onclick=()=>reset(state.story);
+$('redo').onclick=()=>reset(null);
 $('help').onclick=()=>{
- dialog('이렇게 글을 써요', '<ol class="tips"><li><b>생각 고르기</b>문제 상황, 우리가 할 일, 그렇게 해야 하는 이유를 차례로 골라요.</li><li><b>문장 잇기</b>이어 주는 말을 넣고 문장 끝을 알맞게 바꿔요.</li><li><b>고쳐 쓰기</b>친구의 예시 글에서 어색한 문장을 찾고 더 나은 문장으로 바꿔요.</li><li><b>글 완성</b>내 글을 읽고 내 말로 고쳐요. 완성한 글은 인쇄할 수 있어요.</li></ol><p>다른 이야기를 쓰고 싶으면 문제 위의 소재 이름을 눌러 보세요.</p><button class="btn primary" id="ok">알겠어요</button>');
+ dialog('이렇게 글을 써요', '<ol class="tips"><li><b>생각 고르기</b>문제 상황, 우리가 할 일, 그렇게 해야 하는 이유를 차례로 골라요.</li><li><b>문장 잇기</b>이어 주는 말을 넣고 문장 끝을 알맞게 바꿔요.</li><li><b>고쳐 쓰기</b>친구의 예시 글에서 어색한 문장을 찾고 더 나은 문장으로 바꿔요.</li><li><b>글 완성</b>내 글을 읽고 내 말로 고쳐요. 완성한 글은 인쇄할 수 있어요.</li></ol><p>첫 화면에서 쓰고 싶은 이야기를 골라요. 쓰던 글은 같은 이야기를 고르면 이어서 쓸 수 있어요.</p><button class="btn primary" id="ok">알겠어요</button>');
  $('ok').onclick=()=>$('modal').close();
 };
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').close()});
-render();
+picker();
