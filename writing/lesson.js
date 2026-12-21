@@ -16,13 +16,17 @@ const icons={
 function svg(key){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[key]+'</svg>'}
 const sticker=i=>'<i aria-hidden="true" class="art sticker pic'+i+'"></i>';
 const key='school-opinion-v1';
+// A direct classroom demonstration must never replace a learner's saved draft.
+const reviewOnly=new URLSearchParams(window.location.search).get('review')==='1';
+function home(){window.location.replace('./?v=4')}
 let state={story:0,step:0,solved:0,title:null,body:null};
 try{
  const saved=JSON.parse(localStorage.getItem(key));
  if(saved&&[saved.step,saved.story,saved.solved].every(Number.isInteger)&&saved.story>=0&&saved.story<stories.length&&saved.step>=0&&saved.solved>=saved.step&&saved.solved<=10&&[saved.title,saved.body].every(x=>x===null||typeof x==='string')) state=saved;
 }catch{}
+if(reviewOnly)state={story:0,step:6,solved:6,reading:true,title:null,body:null};
 let canSave=true;
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{canSave=false}}
+function save(){if(reviewOnly)return;try{localStorage.setItem(key,JSON.stringify(state))}catch{canSave=false}}
 const level=i=>i<3?0:i<6?1:i<10?2:3;
 const combine=s=>[s.problem,'그래서 '+s.opinion,'왜냐하면 '+s.end];
 // Keep the same five sentences throughout reading, selecting and revising.
@@ -120,22 +124,22 @@ function notebook(s,b,n,i){
  $('notes').innerHTML='<div class="rings">'+'<i></i>'.repeat(8)+'</div><h2>'+svg('note')+(k===2?'친구의 예시 글':'나의 글쓰기 수첩')+'</h2>'+content+'<div class="buddy">'+sticker(pic)+'<div>'+message+'</div></div>';
 }
 function readSample(b){
- const text=sampleLines(b,6).map(line=>line[1]).join(' ');
- $('activity').innerHTML='<section class="paper reading"><div class="readhead"><div><div class="meta"><strong>글 읽기</strong></div>'+
-  '<h2 tabindex="-1" id="question">친구가 쓴 글을 천천히 읽어 봐요.</h2></div>'+sticker(0)+'</div>'+
+ const text=sampleLines(b,6).map(line=>'<span>'+line[1]+'</span>').join(' ');
+ $('activity').innerHTML='<section class="paper reading"><div class="readhead"><div><div class="meta"><strong>고쳐쓰기 · 글 읽기</strong></div>'+
+  '<h2 tabindex="-1" id="question">친구가 쓴 다섯 문장을 천천히 읽어 봐요.</h2></div>'+sticker(0)+'</div>'+
   '<article aria-label="친구의 예시 글"><p>'+text+'</p></article>'+
-  '<div class="actions"><button class="btn" id="prev">'+svg('back')+'이전</button><button class="btn primary" id="next">다음으로'+svg('arrow')+'</button></div></section>';
- $('prev').onclick=()=>go(5);
+  '<div class="actions"><button class="btn" id="prev">'+svg('back')+(reviewOnly?'첫 화면':'이전')+'</button><button class="btn primary" id="next">다음으로'+svg('arrow')+'</button></div></section>';
+ $('prev').onclick=reviewOnly?home:()=>go(5);
  $('next').onclick=()=>go(6,false);
  $('question').focus({preventScroll:true});
 }
 function render(scroll=false){
- $('redo').hidden=false;
+ $('redo').hidden=reviewOnly;
  const i=state.step, k=level(i), s=stories[state.story], b=stories[(state.story+1)%stories.length];
  const done=state.solved>i;
  const progress=i-[0,3,6,10][k]+1;
  const count=[3,3,4,1][k];
- $('road').innerHTML=stages.map((name,j)=>'<li class="'+(j===k?'current':j<k?'past':'')+'" '+(j===k?'aria-current="step"':'')+'><b>'+(j<k?svg('tick'):j+1)+'</b>'+name+'</li>').join('');
+ $('road').innerHTML=reviewOnly?'<li class="current"><b>'+svg('note')+'</b>고쳐쓰기 연습</li>':stages.map((name,j)=>'<li class="'+(j===k?'current':j<k?'past':'')+'" '+(j===k?'aria-current="step"':'')+'><b>'+(j<k?svg('tick'):j+1)+'</b>'+name+'</li>').join('');
  document.body.dataset.stage=k;
  if(k===3){finish(s);return}
  if(i===6&&state.reading){readSample(b);return}
@@ -143,10 +147,10 @@ function render(scroll=false){
  $('activity').innerHTML='<section class="paper '+(q.find?'finding':'')+'"><div class="meta"><div><strong>'+q.tag+'</strong><span>'+progress+' / '+count+'</span></div><button id="change" aria-label="소재 바꾸기, 현재 '+s.name+'">'+s.name+svg('down')+'</button></div>'+
  '<h2 tabindex="-1" id="question">'+q.title+'</h2><p class="guide">'+q.guide+'</p>'+
  '<div class="options" role="group" aria-labelledby="question">'+q.order.map((a,j)=>'<button class="option" data-a="'+a+'"><b>'+(j+1)+'</b><span>'+q.options[a]+'</span></button>').join('')+'</div>'+
- '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev">'+svg('back')+(i===0?'이야기 고르기':'이전')+'</button><button class="btn primary" id="next">'+(i===9?'내 글 완성하기':'다음으로')+svg('arrow')+'</button></div></section>'+(q.find?'':'<aside id="notes" aria-live="polite"></aside>');
+ '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev">'+svg('back')+(i===0?'이야기 고르기':'이전')+'</button><button class="btn primary" id="next">'+(i===9?(reviewOnly?'첫 화면으로':'내 글 완성하기'):'다음으로')+svg('arrow')+'</button></div></section>'+(q.find?'':'<aside id="notes" aria-live="polite"></aside>');
  if(k===2){
-  $('change').hidden=true;
-  $('change').style.display='none';
+  $('change').innerHTML=svg('note')+'글 다시 읽기';
+  $('change').setAttribute('aria-label','친구의 글 다시 읽기');
  }
  const options=Array.from(document.querySelectorAll('.option'));
  function feedback(ok,msg){
@@ -172,10 +176,11 @@ function render(scroll=false){
  options.forEach(opt=>opt.onclick=()=>choose(opt));
  if(done)choose(options.find(o=>o.dataset.a==='0'));
  else if(!q.find)notebook(s,b,i,i);
- $('change').onclick=picker;
+ $('change').onclick=k===2?()=>go(6,true):picker;
  $('prev').onclick=i===0?picker:()=>i===6?go(6,true):go(i-1);
  $('next').onclick=()=>{
   if(state.solved<=i){if(!$('feedback').textContent)feedback(false,'알맞은 문장이나 말을 먼저 골라 주세요.');return}
+  if(reviewOnly&&i===9){home();return}
   go(i+1,i===5);
  };
  if(scroll)$('question').focus({preventScroll:true});
@@ -190,7 +195,7 @@ function finish(s){
  '<label for="title">글 제목</label><input id="title" maxlength="70">'+
  '<label for="body">내가 쓴 글</label><textarea id="body" maxlength="1400"></textarea><p class="guide">다짐 예시 · '+s.promise+'</p>'+
  '<div class="checklist">'+['문제가 잘 드러나요.','의견과 이유가 어울려요.','문장이 자연스럽게 이어져요.'].map(x=>'<label><input type="checkbox">'+x+'</label>').join('')+'</div>'+
- '<div class="actions"><button class="btn" id="prev">'+svg('back')+'이전</button><button class="btn" id="again">다른 소재로 쓰기</button><button class="btn primary" id="send">'+svg('print')+'인쇄하기</button></div><small id="saveInfo" role="status"></small></section>';
+ '<div class="actions"><button class="btn" id="prev">'+svg('back')+'이전</button><button class="btn" id="reread">고쳐쓰기 다시 보기</button><button class="btn" id="again">다른 소재로 쓰기</button><button class="btn primary" id="send">'+svg('print')+'인쇄하기</button></div><small id="saveInfo" role="status"></small></section>';
  $('title').value=state.title??s.title;$('body').value=state.body??combine(s).join(' ');
  function update(){
   state.title=$('title').value;state.body=$('body').value;save();
@@ -202,6 +207,7 @@ function finish(s){
  }
  $('title').oninput=$('body').oninput=update;update();
  $('prev').onclick=()=>go(9);$('again').onclick=picker;
+ $('reread').onclick=()=>go(6,true);
  $('send').onclick=()=>{if(!$('body').value.trim()){ $('saveInfo').textContent='인쇄할 글을 먼저 써 주세요.';$('body').focus();return }window.print()};
 }
 function dialog(title,html){
@@ -238,8 +244,10 @@ function picker(){
  }).join('');
  $('activity').innerHTML='<section class="paper start"><h2 id="choose" tabindex="-1">'+svg('star')+'어떤 이야기를 써 볼까요?'+svg('star')+'</h2><p class="guide">쓰고 싶은 이야기를 하나 골라요.</p><div class="picker" role="group" aria-labelledby="choose">'+choices+'</div></section>';
  document.querySelectorAll('.picker button').forEach((el,j)=>el.onclick=()=>{
-  if(state.solved&&state.story===j)go(state.step,state.reading!==false);
-  else reset(j);
+  if(!state.solved||state.story!==j){reset(j);return}
+  // Re-enter revision through reading even with progress from an older version.
+  if(level(state.step)===2)go(6,true);
+  else go(state.step);
  });
  $('choose').focus({preventScroll:true});
  window.scrollTo(0,0);
@@ -250,4 +258,5 @@ $('help').onclick=()=>{
  $('ok').onclick=()=>$('modal').close();
 };
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').close()});
-picker();
+if(reviewOnly)go(6,true);
+else picker();

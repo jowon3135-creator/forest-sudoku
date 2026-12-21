@@ -1,4 +1,4 @@
-@font-face{font-family:Jua;src:url(jua.woff?v=3) format("woff");font-display:swap}
+@font-face{font-family:Jua;src:url(jua.woff?v=4) format("woff");font-display:swap}
 :root{--ink:#563a33;--muted:#856959;--outline:#744d3b;--pink:#ff91a9;--mint:#bfead7;--edge:#ead8bf;--green:#26745f}
 *{box-sizing:border-box}
 html{min-height:100%;background-color:#fffaee;background-image:linear-gradient(90deg,#f8deb15c 1px,transparent 1px),linear-gradient(#f8deb15c 1px,transparent 1px);background-size:28px 28px}
@@ -254,4 +254,18 @@ body[data-stage="2"] .buddy .sticker{max-width:88px}
  .reading article{margin:12px 0 20px;padding:12px 14px 17px;font-size:19px;--rule:1.85em}
  .reading #question{font-size:21px;margin:9px 0 4px}
  .finding .option{padding:9px 10px}
+}
+
+.reading p span{display:block;text-indent:0}
+.reading article{font-size:clamp(19px,1.8vw,24px);--rule:1.95em}
+.reading p{text-indent:0}
+@media(max-width:760px){
+ .reading article{font-size:18px;--rule:1.65em}
+ .reading p{background:none}
+ .reading p span+span{margin-top:9px}
+ body[data-stage="2"] #change{font-size:15px;padding:3px 7px}
+ .final .actions .btn{flex:auto}
+}
+@media(max-width:380px){
+ body[data-stage="2"] .meta{flex-wrap:wrap}
 }
