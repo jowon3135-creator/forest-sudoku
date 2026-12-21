@@ -25,13 +25,33 @@ let canSave=true;
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{canSave=false}}
 const level=i=>i<3?0:i<6?1:i<10?2:3;
 const combine=s=>[s.problem,'그래서 '+s.opinion,'왜냐하면 '+s.end];
-function example(b,n){
- return [b.problem,(n>=8?'그래서 ':'왜냐하면 ')+b.opinion,n>=10?'왜냐하면 '+b.end:b.wrongReason]
+// Keep the same five sentences throughout reading, selecting and revising.
+function sampleLines(b,n){
+ const lines=[['problem',b.problem,'어떤 문제가 생겼는지 알려 주는 문장이에요.']];
+ if(b.detail)lines.push(['detail',b.detail,'실제로 겪은 일을 예로 들었어요.']);
+ lines.push(['opinion',(n>=8?'그래서 ':'또는 ')+b.opinion,'문제를 해결하기 위한 의견이에요. 그 의견을 뒷받침하는 이유를 찾아봐요.'],
+  ['reason',n>=10?'왜냐하면 '+b.end:b.wrongReason,'‘왜냐하면’은 이유를 말할 때 써요. 여기서는 이어주는 말이 잘 어울려요.']);
+ if(b.action)lines.push(['action',b.action,'의견을 실천하는 방법을 구체적으로 설명했어요.']);
+ lines.push(['promise',b.promise,'친구가 앞으로 실천할 일을 다짐했어요.']);
+ return lines;
+}
+function findSentence(b,i){
+ const link=i===6;
+ const lines=sampleLines(b,i);
+ const correct=lines.findIndex(([role])=>role===(link?'opinion':'reason'));
+ const indexes=[correct,...lines.map((_,j)=>j).filter(j=>j!==correct)];
+ return {
+  tag:'고칠 곳 찾기',
+  title:link?'이어주는 말이 어색한 문장은 무엇인가요?':'의견과 어울리지 않는 문장은 무엇인가요?',
+  guide:link?'앞 문장과 연결이 자연스럽지 않은 문장을 골라요.':'의견을 뒷받침하지 못하는 이유를 찾아보세요.',
+  options:indexes.map(j=>lines[j][1]),hints:indexes.slice(1).map(j=>lines[j][2]),
+  yes:link?'잘 찾았어요! ‘또는’은 둘 중 하나를 고를 때 쓰는 말이에요.':'맞아요. 의견과 관련 없는 이유가 들어갔어요.',
+  order:lines.map((_,j)=>indexes.indexOf(j)),find:true
+ };
 }
 function exercise(s,b,i){
+ if(i===6||i===8)return findSentence(b,i);
  const [p,o,r]=[s.problem,s.opinion,s.reason];
- const sample=example(b,i);
- const badFind=['첫 문장은 어떤 일이 생겼는지 잘 알려 줘요.','이 문장은 해결 방법을 잘 알려 줘요.','이 문장의 이유는 조금 뒤에 살펴봐요.'];
  const altEnd=s.reason.replace('있습니다.', '있지만요.');
  const problems=[
  ['문제 상황',s.place+' 해결해야 할 문제는 무엇인가요?',
@@ -46,11 +66,11 @@ function exercise(s,b,i){
  '의견대로 행동하면 어떤 점이 좋아지는지 생각해 봐요.',
  [r,s.off,o],['이유를 의견과 나란히 놓고 읽어 보세요. 서로 잘 어울리나요?','의견을 되풀이했어요. 그렇게 하면 무엇이 좋을까요?'],
  '의견을 뒷받침하는 이유를 잘 찾았어요.'],
- ['이어 주는 말','문제 상황에서 의견으로 어떻게 이어 갈까요?',
+ ['이어주는 말','문제 상황에서 의견으로 어떻게 이어 갈까요?',
  '앞의 문제 때문에 이런 의견을 냈다는 뜻을 담아 보세요.',
  ['그래서','하지만','왜냐하면'],['‘하지만’은 앞의 내용과 반대되는 말을 할 때 써요.','‘왜냐하면’ 뒤에는 이유가 나와요. 지금은 의견을 말할 차례예요.'],
  '‘그래서’로 문제 상황과 해결 방법을 이었어요.'],
- ['이어 주는 말','의견 다음에 이유를 밝힐 때 어떤 말을 쓸까요?',
+ ['이어주는 말','의견 다음에 이유를 밝힐 때 어떤 말을 쓸까요?',
  '“왜 그렇게 생각하나요?”에 답하는 말이에요.',
  ['왜냐하면','그러나','또는'],['‘그러나’는 앞의 내용과 다른 이야기를 꺼낼 때 써요.','‘또는’은 여럿 가운데 하나를 고를 때 써요.'],
  '‘왜냐하면’으로 이유를 시작해요. 이제 끝맺음도 바꿔 봐요.'],
@@ -59,19 +79,13 @@ function exercise(s,b,i){
  [s.end,r.replace('있습니다.','있을까요?'),altEnd],
  ['물어보는 말로 끝났어요. 이유를 설명하는 말로 바꿔요.','‘있지만요’ 뒤에는 다른 말이 더 필요해요. 이유를 또렷하게 끝맺어 보세요.'],
  '‘있습니다’를 ‘있기 때문입니다’로 바꾸면 자연스러워요.'],
- ['고칠 곳 찾기','예시 글에서 의견 앞의 말이 어색한 문장은?',
- '문제 상황에서 해결 방법으로 넘어가는 부분을 찾아봐요.',
- [sample[1],sample[0],sample[2]],[badFind[0],badFind[2]],
- '의견 앞에 ‘왜냐하면’을 썼네요. 알맞게 바꿔 볼까요?'],
- ['고쳐 쓰기','찾은 문장을 어떻게 고치면 좋을까요?',
+ null, // Handled by findSentence.
+ ['고쳐 쓰기','이어주는 말을 어떻게 바꾸면 좋을까요?',
  '문제 상황에 알맞은 해결 방법을 이어 보세요.',
  ['그래서 '+b.opinion,'하지만 '+b.opinion,'또는 '+b.opinion],
  ['반대되는 내용을 말하는 부분이 아니에요.','두 가지 중 하나를 고르는 내용이 아니에요.'],
  '문제 상황에 이어 의견을 자연스럽게 제시했어요.'],
- ['고칠 곳 찾기','예시 글에서 의견과 어울리지 않는 문장은?',
- '이유가 의견을 잘 뒷받침하는지 확인해 보세요.',
- [sample[2],sample[0],sample[1]],[badFind[0],badFind[1]],
- '맞아요. 의견과 관련 없는 이유가 들어갔어요.'],
+ null, // Handled by findSentence.
  ['고쳐 쓰기','어떤 이유로 바꾸면 의견이 더 잘 드러날까요?',
  '의견대로 실천할 때 좋은 점이 나타나는 문장을 골라요.',
  ['왜냐하면 '+b.end,b.distract,b.wrongReason],
@@ -79,8 +93,7 @@ function exercise(s,b,i){
  '고쳐쓰기 성공! 고친 예시 글을 다시 읽어 보세요.']
  ];
  const [tag,title,guide,options,hints,yes]=problems[i];
- // Keep the example in reading order for the two sentence-finding questions.
- const order=i===6?[1,0,2]:i===8?[1,2,0]:[[0,2,1],[2,1,0],[1,0,2],[2,0,1],[0,1,2],[1,2,0]][(i+state.story*2)%6];
+ const order=[[0,2,1],[2,1,0],[1,0,2],[2,0,1],[0,1,2],[1,2,0]][(i+state.story*2)%6];
  return {tag,title,guide,options,hints,yes,order};
 }
 function notebook(s,b,n,i){
@@ -97,14 +110,24 @@ function notebook(s,b,n,i){
   content='<div class="prose"><p>'+s.problem+'</p><p>'+first+' '+s.opinion+'</p><p>'+second+' '+tail+'</p></div>';
   message=n>=6?'완성된 글을 소리 내어<br>읽어 보세요!':i===4&&n===5?'문장 끝도 이어서<br>바꿔 볼 거예요.':'빈칸에 들어갈 말을<br>생각해 봐요!';
  }else{
-  const idx=i<8?1:2;
+  const target=i<8?'opinion':'reason';
   const found=n>=(i<8?7:9);
   const fixed=n>=(i<8?8:10);
-  content='<div class="prose">'+example(b,n).map((t,j)=>'<p class="'+(idx===j&&found?(fixed?'fixed':'found'):'')+'"><span class="num">'+(j+1)+'</span>'+t+'</p>').join('')+'</div>';
+  content='<div class="prose">'+sampleLines(b,n).map(([role,t],j)=>'<p class="'+(role===target&&found?(fixed?'fixed':'found'):'')+'"><span class="num">'+(j+1)+'</span>'+t+'</p>').join('')+'</div>';
   message=n>=10?'두 곳 모두 고쳤어요!':found&&!fixed?'표시한 문장을<br>더 좋게 고쳐 봐요!':'이번에는 친구의 글을<br>함께 살펴봐요!';
   pic=n>=10?2:1;
  }
  $('notes').innerHTML='<div class="rings">'+'<i></i>'.repeat(8)+'</div><h2>'+svg('note')+(k===2?'친구의 예시 글':'나의 글쓰기 수첩')+'</h2>'+content+'<div class="buddy">'+sticker(pic)+'<div>'+message+'</div></div>';
+}
+function readSample(b){
+ const text=sampleLines(b,6).map(line=>line[1]).join(' ');
+ $('activity').innerHTML='<section class="paper reading"><div class="readhead"><div><div class="meta"><strong>글 읽기</strong></div>'+
+  '<h2 tabindex="-1" id="question">친구가 쓴 글을 천천히 읽어 봐요.</h2></div>'+sticker(0)+'</div>'+
+  '<article aria-label="친구의 예시 글"><p>'+text+'</p></article>'+
+  '<div class="actions"><button class="btn" id="prev">'+svg('back')+'이전</button><button class="btn primary" id="next">다음으로'+svg('arrow')+'</button></div></section>';
+ $('prev').onclick=()=>go(5);
+ $('next').onclick=()=>go(6,false);
+ $('question').focus({preventScroll:true});
 }
 function render(scroll=false){
  $('redo').hidden=false;
@@ -115,11 +138,12 @@ function render(scroll=false){
  $('road').innerHTML=stages.map((name,j)=>'<li class="'+(j===k?'current':j<k?'past':'')+'" '+(j===k?'aria-current="step"':'')+'><b>'+(j<k?svg('tick'):j+1)+'</b>'+name+'</li>').join('');
  document.body.dataset.stage=k;
  if(k===3){finish(s);return}
+ if(i===6&&state.reading){readSample(b);return}
  const q=exercise(s,b,i);
- $('activity').innerHTML='<section class="paper"><div class="meta"><div><strong>'+q.tag+'</strong><span>'+progress+' / '+count+'</span></div><button id="change" aria-label="소재 바꾸기, 현재 '+s.name+'">'+s.name+svg('down')+'</button></div>'+
+ $('activity').innerHTML='<section class="paper '+(q.find?'finding':'')+'"><div class="meta"><div><strong>'+q.tag+'</strong><span>'+progress+' / '+count+'</span></div><button id="change" aria-label="소재 바꾸기, 현재 '+s.name+'">'+s.name+svg('down')+'</button></div>'+
  '<h2 tabindex="-1" id="question">'+q.title+'</h2><p class="guide">'+q.guide+'</p>'+
  '<div class="options" role="group" aria-labelledby="question">'+q.order.map((a,j)=>'<button class="option" data-a="'+a+'"><b>'+(j+1)+'</b><span>'+q.options[a]+'</span></button>').join('')+'</div>'+
- '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev">'+svg('back')+(i===0?'이야기 고르기':'이전')+'</button><button class="btn primary" id="next">'+(i===9?'내 글 완성하기':'다음으로')+svg('arrow')+'</button></div></section><aside id="notes" aria-live="polite"></aside>';
+ '<div id="feedback" role="status"></div><div class="actions"><button class="btn" id="prev">'+svg('back')+(i===0?'이야기 고르기':'이전')+'</button><button class="btn primary" id="next">'+(i===9?'내 글 완성하기':'다음으로')+svg('arrow')+'</button></div></section>'+(q.find?'':'<aside id="notes" aria-live="polite"></aside>');
  if(k===2){
   $('change').hidden=true;
   $('change').style.display='none';
@@ -138,7 +162,7 @@ function render(scroll=false){
    opt.classList.add('right');opt.firstChild.innerHTML=svg('tick');
    options.forEach(el=>el.disabled=true);
    feedback(true,q.yes);save();
-   notebook(s,b,i+1,i);
+   if(!q.find)notebook(s,b,i+1,i);
    $('next').focus({preventScroll:true});
   }else{
    opt.classList.add('wrong');opt.firstChild.innerHTML=svg('x');
@@ -147,18 +171,18 @@ function render(scroll=false){
  }
  options.forEach(opt=>opt.onclick=()=>choose(opt));
  if(done)choose(options.find(o=>o.dataset.a==='0'));
- else notebook(s,b,i,i);
+ else if(!q.find)notebook(s,b,i,i);
  $('change').onclick=picker;
- $('prev').onclick=i===0?picker:()=>go(i-1);
+ $('prev').onclick=i===0?picker:()=>i===6?go(6,true):go(i-1);
  $('next').onclick=()=>{
   if(state.solved<=i){if(!$('feedback').textContent)feedback(false,'알맞은 문장이나 말을 먼저 골라 주세요.');return}
-  go(i+1);
+  go(i+1,i===5);
  };
  if(scroll)$('question').focus({preventScroll:true});
 }
-function go(i){
+function go(i,reading=false){
  if(i<0||i>state.solved)return;
- state.step=i;save();render(true);
+ state.step=i;state.reading=i===6&&reading;save();render(true);
  window.scrollTo(0,matchMedia('(max-width:760px)').matches&&i>0?$('road').offsetTop-5:0);
 }
 function finish(s){
@@ -214,7 +238,7 @@ function picker(){
  }).join('');
  $('activity').innerHTML='<section class="paper start"><h2 id="choose" tabindex="-1">'+svg('star')+'어떤 이야기를 써 볼까요?'+svg('star')+'</h2><p class="guide">쓰고 싶은 이야기를 하나 골라요.</p><div class="picker" role="group" aria-labelledby="choose">'+choices+'</div></section>';
  document.querySelectorAll('.picker button').forEach((el,j)=>el.onclick=()=>{
-  if(state.solved&&state.story===j)go(state.step);
+  if(state.solved&&state.story===j)go(state.step,state.reading!==false);
   else reset(j);
  });
  $('choose').focus({preventScroll:true});
@@ -222,7 +246,7 @@ function picker(){
 }
 $('redo').onclick=()=>reset(null);
 $('help').onclick=()=>{
- dialog('이렇게 글을 써요', '<ol class="tips"><li><b>생각 고르기</b>문제 상황, 우리가 할 일, 그렇게 해야 하는 이유를 차례로 골라요.</li><li><b>문장 잇기</b>이어 주는 말을 넣고 문장 끝을 알맞게 바꿔요.</li><li><b>고쳐 쓰기</b>친구의 예시 글에서 어색한 문장을 찾고 더 나은 문장으로 바꿔요.</li><li><b>글 완성</b>내 글을 읽고 내 말로 고쳐요. 완성한 글은 인쇄할 수 있어요.</li></ol><p>첫 화면에서 쓰고 싶은 이야기를 골라요. 쓰던 글은 같은 이야기를 고르면 이어서 쓸 수 있어요.</p><button class="btn primary" id="ok">알겠어요</button>');
+ dialog('이렇게 글을 써요', '<ol class="tips"><li><b>생각 고르기</b>문제 상황, 우리가 할 일, 그렇게 해야 하는 이유를 차례로 골라요.</li><li><b>문장 잇기</b>이어주는 말을 넣고 문장 끝을 알맞게 바꿔요.</li><li><b>고쳐 쓰기</b>먼저 친구가 쓴 다섯 문장을 차분히 읽어요. 다음으로 넘어가 어색한 문장을 찾고 고쳐요.</li><li><b>글 완성</b>내 글을 읽고 내 말로 고쳐요. 완성한 글은 인쇄할 수 있어요.</li></ol><p>첫 화면에서 쓰고 싶은 이야기를 골라요. 쓰던 글은 같은 이야기를 고르면 이어서 쓸 수 있어요.</p><button class="btn primary" id="ok">알겠어요</button>');
  $('ok').onclick=()=>$('modal').close();
 };
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').close()});
